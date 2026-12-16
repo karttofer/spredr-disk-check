@@ -1,6 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "start": "echo 'No root scripts'"
+    "start": "cd spredr-react-rickmorty && npm start",
+    "build": "cd spredr-react-rickmorty && npm run build",
+    "preview": "cd spredr-react-rickmorty && npm run preview"
   }
 }
