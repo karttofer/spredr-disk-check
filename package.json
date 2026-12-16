@@ -1,0 +1,10 @@
+{
+  "name": "spredr-disk-check-root",
+  "private": true,
+  "scripts": {
+    "test": "echo 'No tests in root'",
+    "start:rickmorty": "cd spredr-react-rickmorty && npm start",
+    "build:rickmorty": "cd spredr-react-rickmorty && npm run build"
+  },
+  "devDependencies": {}
+}
