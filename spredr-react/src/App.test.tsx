@@ -1,41 +1,50 @@
-import { describe, expect, it, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import App from './App'
-import { CHARACTERS } from './game'
+// @vitest-environment jsdom
+import { afterEach, it, expect, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { Directory } from "./App";
 
-afterEach(cleanup)
-
-function answerButton(): HTMLElement {
-  const id = Number(screen.getByTestId('round').getAttribute('data-answer-id'))
-  const name = CHARACTERS.find((c) => c.id === id)!.name
-  return screen.getByRole('button', { name })
+const rick = {
+  id: 1,
+  name: "Rick Sanchez",
+  species: "Human",
+  status: "Alive",
+  gender: "Male",
+  origin: { name: "Earth" },
+  location: { name: "Citadel" },
+  episode: [],
+};
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+function open(path: string) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.endsWith("/1") ? rick : { results: [rick], info: { next: null } },
+    })),
+  );
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Directory />
+    </MemoryRouter>,
+  );
 }
-
-function wrongButton(): HTMLElement {
-  const answer = answerButton()
-  return screen.getAllByRole('button').find((b) => b !== answer && b.textContent !== 'Play again')!
-}
-
-describe('Rick and Morty guessing game', () => {
-  it('shows a round with four options', () => {
-    render(<App rand={() => 0.5} />)
-    expect(screen.getByText('Who is this character?')).toBeTruthy()
-    expect(screen.getAllByRole('button')).toHaveLength(4)
-  })
-
-  it('counts a correct guess and moves on', () => {
-    render(<App rand={() => 0.5} />)
-    fireEvent.click(answerButton())
-    expect(screen.getByText('Score: 1')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toBe('Correct!')
-  })
-
-  it('ends the game on a wrong guess and can restart', () => {
-    render(<App rand={() => 0.5} />)
-    fireEvent.click(wrongButton())
-    expect(screen.getByText(/Game over! Final score: 0/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
-    expect(screen.getByText('Score: 0')).toBeTruthy()
-    expect(screen.queryByText(/Game over/)).toBeNull()
-  })
-})
+it("abre la ficha desde la tarjeta y vuelve", async () => {
+  open("/");
+  fireEvent.click(await screen.findByRole("link", { name: rick.name }));
+  expect(await screen.findByText("Citadel")).toBeTruthy();
+  fireEvent.click(screen.getByText(/Volver/));
+  expect(await screen.findByRole("link", { name: rick.name })).toBeTruthy();
+});
+it("abre directamente la ficha", async () => {
+  open("/character/1");
+  expect(await screen.findByText("Earth")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledWith(
+    "https://rickandmortyapi.com/api/character/1",
+    expect.anything(),
+  );
+});
